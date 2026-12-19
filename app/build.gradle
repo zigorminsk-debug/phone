@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+def runAttempt = (System.getenv('GITHUB_RUN_ATTEMPT') ?: '1') as int
+if (runAttempt > 99 || runNumber > 21000000) {
+    throw new GradleException('GitHub run number or attempt exceeds versionCode range')
+}
+def keyPath = System.getenv('SIGNING_KEY_PATH')
+def keyPassword = System.getenv('SIGNING_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('SIGNING_KEY_ALIAS')
+def keyAliasPassword = System.getenv('SIGNING_KEY_PASSWORD')
+def hasSigning = [keyPath, keyPassword, releaseKeyAlias, keyAliasPassword].every { it }
+
+android {
+    namespace 'org.example.phone'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'org.example.phone'
+        minSdk 24
+        targetSdk 35
+        versionCode runNumber * 100 + runAttempt
+        versionName "${runNumber}.${runAttempt}"
+    }
+    signingConfigs {
+        if (hasSigning) {
+            release {
+                storeFile file(keyPath)
+                storePassword keyPassword
+                keyAlias releaseKeyAlias
+                keyPassword keyAliasPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasSigning) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'org.igniterealtime.smack:smack-android-extensions:4.4.8'
+    implementation 'org.igniterealtime.smack:smack-tcp:4.4.8'
+    implementation 'org.igniterealtime.smack:smack-im:4.4.8'
+}
