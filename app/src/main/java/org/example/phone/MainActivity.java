@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
                 if (p < 1 || p > 65535) throw new IllegalArgumentException("Недопустимый порт");
                 org.jxmpp.jid.EntityBareJid account = JidCreate.entityBareFrom(user);
                 XMPPTCPConnectionConfiguration.Builder builder = XMPPTCPConnectionConfiguration.builder()
-                        .setXmppDomain(account.getDomain())
+                        .setXmppDomain(account.asDomainBareJid())
                         .setUsernameAndPassword(account.getLocalpart().toString(), pass)
                         .setPort(p)
                         .setSecurityMode(ConnectionConfiguration.SecurityMode.required);
