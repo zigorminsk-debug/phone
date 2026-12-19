@@ -13,7 +13,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      # GitHub-hosted Android runners already include the SDK and accepted licenses.
+      - name: Check Android SDK
+        run: test -d "$ANDROID_HOME/platforms/android-35"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -38,7 +40,14 @@ jobs:
             echo 'Signing secrets are missing; the release APK will be unsigned.'
           fi
       - name: Build release APK
-        run: gradle --no-daemon assembleRelease
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --console=plain assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log" || {
+            # Surface the tail as a check annotation, even if external log downloads fail.
+            tail -80 "$RUNNER_TEMP/gradle.log" | python3 -c 'import sys; s=sys.stdin.read().replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"); print("::error::" + s)'
+            exit 1
+          }
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
