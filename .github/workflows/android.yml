@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,9 +31,16 @@ jobs:
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: phone-${{ github.run_number }}.${{ github.run_attempt }}
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+      - name: Publish installable APK as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          apk="phone-${version}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release create "build-${version}" "$apk" \
+            --target "$GITHUB_SHA" \
+            --title "Phone XMPP ${version} (тестовая сборка)" \
+            --notes "Тестовая сборка подписана публичным ключом. Не используйте для конфиденциальных данных."
